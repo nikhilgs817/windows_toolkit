@@ -227,6 +227,9 @@ function dryRun(command: string, args: string[]): PsResult {
 				case "bright": return { status: "ok", message: "70" };
 				case "ontop": return { status: "ok", message: "on" };
 				case "fgname": return { status: "ok", message: "Code" };
+				case "idle": return { status: "ok", message: process.env.WINTOOLKIT_DRY_IDLE_MS ?? "600000" };
+				case "alloff": return { status: "ok", message: "all off,3" };
+				case "allon": return { status: "ok", message: "all on,3" };
 			}
 			return { status: "ok", message: args[0] ?? "" };
 		case "powerplan": return { status: "ok", message: "Balanced" };

@@ -10,7 +10,7 @@ import { FEATURES, GROUPS } from "./features.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sd = join(here, "com.windowstoolkit.core.sdPlugin");
-const VERSION = "3.1.0.0";
+const VERSION = "3.2.0.0";
 const PRODUCT_NAME = "Windows Toolkit";
 
 /** id → [Name in action list, tooltip] — order = order in the Stream Deck action list. */
@@ -135,7 +135,7 @@ const manifest = {
 	SDKVersion: 2,
 	Software: { MinimumVersion: "7.1" },
 	OS: [{ Platform: "windows", MinimumVersion: "10" }],
-	Nodejs: { Version: "20" },
+	Nodejs: { Version: "24" },
 	Profiles: [APPS_PROFILE, "profiles/Websites", ...Object.keys(PERSONAS).map((n) => `profiles/${n}`)].map((Name) => ({ Name, DeviceType: 0, Readonly: false, DontAutoSwitchWhenInstalled: true, AutoInstall: true })),
 	Actions: ACTIONS.map(([id, name, tip]) => ({
 		Name: name,

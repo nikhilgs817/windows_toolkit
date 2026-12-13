@@ -511,6 +511,27 @@ try {
 	check("the last active screen stays on and reports an alert", monitorImg("ctx-monitorcontrol").includes("TURN OFF") && sent.filter((x) => x.event === "showAlert" && x.context === "ctx-monitorcontrol").length === lgAlerts + 1);
 	press(MC, "ctx-primary-monitor", primary); await sleep(250); release(MC, "ctx-primary-monitor", primary);
 	check("a former main display can be reconnected with the same key", monitorImg("ctx-primary-monitor").includes("TURN OFF") && monitorImg("ctx-primary-monitor").includes("MONITOR 2"));
+	// All monitors: every screen sleeps at once (nothing disconnected), shared by every key set to it.
+	const allS = { screenKey: "all" };
+	screenSettings("ctx-all-monitors", allS); screenSettings("ctx-all-monitors-2", { screenKey: "all", sleep: false }); await sleep(150);
+	monitorSvg = monitorImg("ctx-all-monitors");
+	check("All monitors key shows three screens, ALL MONITORS and red TURN OFF", monitorSvg.includes("ALL MONITORS") && monitorSvg.includes("TURN OFF") && monitorSvg.includes("#FF5A5A") && (monitorSvg.match(/<rect x="(14|94|40)" y="(48|38)"/g) || []).length >= 3);
+	m = dry().length;
+	press(MC, "ctx-all-monitors", allS); await sleep(250); release(MC, "ctx-all-monitors", allS);
+	c = since(m).filter((x) => x.command === "fx" && x.args[0] === "alloff");
+	check("All monitors off sleeps every screen (DDC/CI too) and disconnects nothing", c.length === 1 && c[0].args[1] === "1" && toggles(since(m)).length === 0, JSON.stringify(since(m)));
+	check("every All monitors key turns green TURN ON together", ["ctx-all-monitors", "ctx-all-monitors-2"].every((ctx) => monitorImg(ctx).includes("TURN ON") && monitorImg(ctx).includes("#34D66F")));
+	check("single-monitor keys keep their own state while all screens sleep", monitorImg("ctx-monitorcontrol").includes("MONITOR 3") && monitorImg("ctx-monitorcontrol").includes("TURN OFF"));
+	await sleep(2300);
+	check("no keyboard or mouse input → screens stay asleep", monitorImg("ctx-all-monitors").includes("TURN ON") && !since(m).some((x) => x.command === "fx" && x.args[0] === "allon") && since(m).some((x) => x.command === "fx" && x.args[0] === "idle"));
+	m = dry().length;
+	press(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false }); await sleep(250); release(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false });
+	check("pressing any All monitors key again wakes every screen and turns both keys red", since(m).filter((x) => x.command === "fx" && x.args[0] === "allon").length === 1 && ["ctx-all-monitors", "ctx-all-monitors-2"].every((ctx) => monitorImg(ctx).includes("TURN OFF")));
+	m = dry().length;
+	press(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false }); await sleep(250); release(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false });
+	c = since(m).find((x) => x.command === "fx" && x.args[0] === "alloff");
+	check("Sleep the monitor off → All monitors skips DDC/CI standby", c && c[`args`][1] === "0");
+	press(MC, "ctx-all-monitors", allS); await sleep(250); release(MC, "ctx-all-monitors", allS);
 	send({ event: "propertyInspectorDidAppear", action: MC, context: "ctx-monitorcontrol", device: "DEV1" });
 	await sleep(100);
 	send({ event: "sendToPlugin", action: MC, context: "ctx-monitorcontrol", payload: { event: "getScreens" } });

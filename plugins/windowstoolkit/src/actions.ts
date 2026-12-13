@@ -272,6 +272,13 @@ export class ShowDesktopAction extends ToolkitAction<Appearance> {
 
 /* ------------------------------------------------------------------ monitor control */
 
+/** Monitor Control can also target every screen at once ("All monitors"). */
+export const ALL_SCREENS = "all";
+/** All monitors is one shared state for every key set to it: screens asleep since `allOffAt`, or awake. */
+let allOff = false;
+let allOffAt = 0;
+let allWatch: ReturnType<typeof setInterval> | undefined;
+
 /**
  * One configurable action: each key controls the physical screen selected in its settings.
  * It shows what a press will do — red "TURN OFF" while the screen is on, green "TURN ON" while it is off.
@@ -286,6 +293,7 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 
 	#state(s: MonitorSettings): { state: "on" | "off" | "unknown" | "missing" | "unconfigured"; num: number | string } {
 		if (!s.screenKey) return { state: "unconfigured", num: "?" };
+		if (s.screenKey === ALL_SCREENS) return { state: allOff ? "off" : "on", num: "ALL" };
 		const scr = resolveScreen(s.screenKey);
 		const num = (scr && screenNumber(scr)) || s.screenNumber || "?";
 		if (!screensLoaded()) return { state: "unknown", num };
@@ -295,7 +303,7 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 
 	#svg(s: MonitorSettings): string {
 		const st = this.#state(s);
-		const caption = s.hideLabel ? " " : s.iconLabel?.trim() || (st.state === "unconfigured" ? "Monitor Control" : `Monitor ${st.num}`);
+		const caption = s.hideLabel ? " " : s.iconLabel?.trim() || (st.state === "unconfigured" ? "Monitor Control" : st.num === "ALL" ? "All Monitors" : `Monitor ${st.num}`);
 		return svgDataUri(monitorKeySvg({ n: st.num, state: st.state, caption, motion: this.motion(s), image: s.iconImage }));
 	}
 
@@ -343,6 +351,7 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 			return;
 		}
 		if (this.#busy.has(key)) return; // Also guards duplicate keys controlling the same screen.
+		if (key === ALL_SCREENS) { await this.#toggleAll(ev, s); return; }
 		this.#busy.add(key);
 		try {
 			// Read Windows state before every press, including changes made outside the plugin.
@@ -368,6 +377,49 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 		} finally {
 			this.#busy.delete(key);
 		}
+	}
+
+	/**
+	 * All monitors: off = every screen sleeps (Windows display power off, plus DDC/CI standby when "Sleep the monitor" is on).
+	 * Nothing is disconnected, so windows stay where they are. On = wake them all. Moving the mouse or typing also wakes
+	 * them; the key notices that within a couple of seconds, wakes any DDC/CI-sleeping screen and turns red again.
+	 */
+	async #toggleAll(ev: KeyDownEvent<MonitorSettings>, s: MonitorSettings): Promise<void> {
+		this.#busy.add(ALL_SCREENS);
+		try {
+			if (!allOff) {
+				const r = await ps.run("fx", ["alloff", s.sleep === false ? "0" : "1"], 15_000);
+				if (r.status !== "ok") { await this.feedback(ev.action, r); return; }
+				allOff = true;
+				allOffAt = Date.now();
+				this.#watchWake();
+				log.info(`all monitors: ${r.message}`);
+			} else {
+				await this.#wakeAll("key");
+			}
+		} finally {
+			this.#busy.delete(ALL_SCREENS);
+			this.#repaintAll();
+		}
+	}
+
+	async #wakeAll(why: string): Promise<void> {
+		if (allWatch) { clearInterval(allWatch); allWatch = undefined; }
+		const r = await ps.run("fx", ["allon"], 15_000);
+		allOff = false;
+		log.info(`all monitors (${why}): ${r.message}`);
+		this.#repaintAll();
+	}
+
+	/** While asleep, watch for keyboard/mouse input that happened after the screens went off. */
+	#watchWake(): void {
+		if (allWatch) clearInterval(allWatch);
+		allWatch = setInterval(async () => {
+			if (!allOff || this.#busy.has(ALL_SCREENS)) return;
+			const r = await ps.run("fx", ["idle"], 5_000);
+			const idle = Number(r.message);
+			if (r.status === "ok" && Number.isFinite(idle) && idle >= 0 && idle < Date.now() - allOffAt - 1500) await this.#wakeAll("input");
+		}, 2000);
 	}
 }
 

@@ -987,6 +987,30 @@ public static class WinToolkitFx {
 	public static void Lock() { LockWorkStation(); }
 	public static void ScreensOff() { IntPtr r; SendMessageTimeout(new IntPtr(0xFFFF), 0x0112, new IntPtr(0xF170), new IntPtr(2), 2, 1000, out r); }
 
+	[DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+	[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT info);
+	[StructLayout(LayoutKind.Sequential)] public struct LASTINPUT { public uint cbSize; public uint dwTime; }
+	/** Wake every screen: Windows display power on, plus a one-pixel mouse nudge so the signal resumes. */
+	public static void ScreensOn() {
+		IntPtr r; SendMessageTimeout(new IntPtr(0xFFFF), 0x0112, new IntPtr(0xF170), new IntPtr(-1), 2, 1000, out r);
+		mouse_event(1, 1, 0, 0, UIntPtr.Zero); mouse_event(1, -1, 0, 0, UIntPtr.Zero);
+	}
+	/** DDC/CI power mode (VCP 0xD6) on every monitor that supports it: 1 = on, 4 = standby. Returns how many answered. */
+	public static int AllPower(bool on) {
+		int done = 0;
+		EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate (IntPtr hmon, IntPtr hdc, IntPtr rect, IntPtr data) {
+			uint n; if (!GetNumberOfPhysicalMonitorsFromHMONITOR(hmon, out n) || n == 0) return true;
+			PHYSICAL_MONITOR[] arr = new PHYSICAL_MONITOR[n];
+			if (!GetPhysicalMonitorsFromHMONITOR(hmon, n, arr)) return true;
+			try { foreach (PHYSICAL_MONITOR m in arr) if (SetVCPFeature(m.h, 0xD6, on ? 1u : 4u)) done++; }
+			finally { DestroyPhysicalMonitors(n, arr); }
+			return true;
+		}, IntPtr.Zero);
+		return done;
+	}
+	/** Milliseconds since the last keyboard or mouse input (any app). */
+	public static long IdleMs() { LASTINPUT li = new LASTINPUT(); li.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUT)); if (!GetLastInputInfo(ref li)) return -1; return (long)unchecked((uint)Environment.TickCount - li.dwTime); }
+
 	/** External monitors via DDC/CI (VCP 0x10). delta in %, returns "levels" joined by comma; empty when none answers. */
 	public static string ExternalBrightness(int delta) {
 		List<string> res = new List<string>();
@@ -1209,7 +1233,9 @@ while ($true) {
 				else { $status = 'miss'; $msg = 'Folder not found: ' + $t }
 			}
 			'desktop' {
-				(New-Object -ComObject Shell.Application).ToggleDesktop()
+				# Win+D is what Windows itself uses; Shell.Application.ToggleDesktop silently does nothing on recent Windows 11 builds.
+				Ensure-Fx
+				try { [WinToolkitFx]::Chord(@(0x5B, 0x44)) } catch { (New-Object -ComObject Shell.Application).ToggleDesktop() }
 				$msg = 'desktop toggled'
 			}
 			'vol' {
@@ -1259,6 +1285,9 @@ while ($true) {
 					'ontop' { $msg = if ([WinToolkitFx]::ToggleTopmost()) { 'on' } else { 'off' } }
 					'lock' { [WinToolkitFx]::Lock(); $msg = 'locked' }
 					'screensoff' { [WinToolkitFx]::ScreensOff(); $msg = 'screens off' }
+					'alloff' { $n = if ($a[1] -ne '0') { [WinToolkitFx]::AllPower($false) } else { 0 }; [WinToolkitFx]::ScreensOff(); $msg = 'all off,' + $n }
+					'allon' { [WinToolkitFx]::ScreensOn(); $n = [WinToolkitFx]::AllPower($true); $msg = 'all on,' + $n }
+					'idle' { $msg = [string][WinToolkitFx]::IdleMs() }
 					'stats' { $msg = [WinToolkitFx]::Stats() }
 					'topapp' { $msg = [WinToolkitFx]::TopApp() }
 					'fgname' { $msg = [WinToolkitFx]::ForegroundName() }

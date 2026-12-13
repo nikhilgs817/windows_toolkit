@@ -1,5 +1,13 @@
 # Changes
 
+## Windows Toolkit 3.2.0.0 — 2026-12-13: All monitors off
+
+- **Monitor Control › All monitors**: a new choice at the top of the Monitor list. One press puts every screen to sleep (Windows display power off, plus DDC/CI standby when **Sleep the monitor** is on); press again to wake them all. Nothing is disconnected, so windows stay where they are.
+- Moving the mouse or pressing a key also wakes the screens; the key notices within about two seconds, wakes any monitor left in DDC/CI standby and turns red again. Every key set to All monitors shares one state.
+- New animated three-screen artwork: a lights-out wave and scan line while the screens are on (red TURN OFF), blinking standby lights and a wake ring while they sleep (green TURN ON). The settings preview shows it too.
+- **Show Desktop fixed**: it now presses Windows' own Win+D. The previous method silently did nothing on recent Windows 11 builds.
+- The plugin now runs on Stream Deck's **Node.js 24** runtime (Stream Deck 7.1 or later, which the plugin already required). Elgato's manifest rules no longer accept Node.js 20.
+
 ## Windows Toolkit 3.1.0.0 — 2026-11-25: Design System 4
 
 - **Two new looks**: Glass (frosted and quiet, Title Case labels) and Mono (monochrome with one colour dot). Vivid is the default for every key that hasn't picked a look; Colourful is now called Neon.
