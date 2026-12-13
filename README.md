@@ -42,6 +42,7 @@ Pick one from Stream Deck's profile list, or press its key on page 2 of **Window
 | **Hold to cancel** | Hold the key for about half a second to stop the timer. |
 | **Live dial** | A tomato kitchen timer with a 60-minute dial: the orange-to-red arc shows the minutes left and the centre shows the exact time left. Leaves sway, a seconds spark circles the dial and the arc tip pulses while it runs. At zero it chimes, shows DONE and the tomato bounces. |
 | **Settings** | **Minutes per tap** (default 15) and an optional **Alarm sound**. |
+| **Sleep Screens made safe (3.3.1)** | Sleep Screens now switches the monitors off with their own power control, like All monitors, so the PC stays awake. The two keys share one state. |
 
 ## New in 3.2: All monitors off
 
@@ -86,7 +87,7 @@ Not possible with Windows' own features, so left out: live FPS, stock prices, an
 
 ## Install
 
-1. Download **WindowsToolkit-Installer-3.3.0.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
+1. Download **WindowsToolkit-Installer-3.3.1.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
 2. Right-click the ZIP → **Extract All**, then open its **WindowsToolkit-Installer** folder.
 3. Double-click **Install-WindowsToolkit.cmd** and wait for the success message. Stream Deck restarts automatically.
 
@@ -208,7 +209,7 @@ npm run build:installer
 npm run test:installer
 ```
 
-The build writes `plugins/windowstoolkit/com.windowstoolkit.core.sdPlugin/`; packaging writes `dist/com.windowstoolkit.core.streamDeckPlugin`. `build:installer` bundles that package, its checksum manifest, the PowerShell installer, CMD launcher and instructions into `dist/WindowsToolkit-Installer-3.3.0.0.zip`. Run `pack` before building the installer. The installer test suite exercises isolated first-install, update, repeat-install, path-validation and rollback cases; it does not operate your real Stream Deck. Generated plugin folders, installers and dependencies are excluded from Git. Publish the installer ZIP, plugin package and `dist/installer-manifest.json` together as release assets.
+The build writes `plugins/windowstoolkit/com.windowstoolkit.core.sdPlugin/`; packaging writes `dist/com.windowstoolkit.core.streamDeckPlugin`. `build:installer` bundles that package, its checksum manifest, the PowerShell installer, CMD launcher and instructions into `dist/WindowsToolkit-Installer-3.3.1.0.zip`. Run `pack` before building the installer. The installer test suite exercises isolated first-install, update, repeat-install, path-validation and rollback cases; it does not operate your real Stream Deck. Generated plugin folders, installers and dependencies are excluded from Git. Publish the installer ZIP, plugin package and `dist/installer-manifest.json` together as release assets.
 
 The browser inspector checks use installed Edge on Windows; elsewhere install Playwright Chromium first. Native helper checks require Windows and use synthetic credentials without opening application login screens.
 

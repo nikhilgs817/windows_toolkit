@@ -24,6 +24,7 @@ import { fillAppCredentials } from "../../../shared/credentials.js";
 import { monitorKeySvg, svgDataUri } from "../../../shared/icons.js";
 import { backKeyAppeared, backKeyGone, companionFor, handOff, leaveApps, openApps, openWebsites } from "./nav.js";
 import { refreshScreens, resolveScreen, screenNumber, screenSourceNumber, screensLoaded, watchScreens } from "./screens.js";
+import { onScreensChange, screensAreOff, toggleAllScreens } from "./allscreens.js";
 
 abstract class AppAction extends LaunchAction<AppSettings> {
 	protected override async afterLaunch(action: Action<AppSettings>, s: AppSettings): Promise<void> {
@@ -274,10 +275,6 @@ export class ShowDesktopAction extends ToolkitAction<Appearance> {
 
 /** Monitor Control can also target every screen at once ("All monitors"). */
 export const ALL_SCREENS = "all";
-/** All monitors is one shared state for every key set to it: screens asleep since `allOffAt`, or awake. */
-let allOff = false;
-let allOffAt = 0;
-let allWatch: ReturnType<typeof setInterval> | undefined;
 
 /**
  * One configurable action: each key controls the physical screen selected in its settings.
@@ -293,7 +290,7 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 
 	#state(s: MonitorSettings): { state: "on" | "off" | "unknown" | "missing" | "unconfigured"; num: number | string } {
 		if (!s.screenKey) return { state: "unconfigured", num: "?" };
-		if (s.screenKey === ALL_SCREENS) return { state: allOff ? "off" : "on", num: "ALL" };
+		if (s.screenKey === ALL_SCREENS) return { state: screensAreOff() ? "off" : "on", num: "ALL" };
 		const scr = resolveScreen(s.screenKey);
 		const num = (scr && screenNumber(scr)) || s.screenNumber || "?";
 		if (!screensLoaded()) return { state: "unknown", num };
@@ -324,7 +321,7 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 
 	override async onWillAppear(ev: WillAppearEvent<MonitorSettings>): Promise<void> {
 		this.#settings.set(ev.action.id, ev.payload.settings);
-		this.#unwatch ??= watchScreens(() => this.#repaintAll());
+		this.#unwatch ??= (() => { const a = watchScreens(() => this.#repaintAll()), b = onScreensChange(() => this.#repaintAll()); return () => { a(); b(); }; })();
 		await super.onWillAppear(ev);
 	}
 
@@ -379,50 +376,16 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 		}
 	}
 
-	/**
-	 * All monitors: off = every monitor goes into its own DDC/CI standby. The PC stays awake (Windows display power-off
-	 * is never used: on Modern Standby PCs it sleeps the whole PC) and nothing is disconnected, so windows stay put.
-	 * On = wake them all. Moving the mouse or typing also wakes them: the key notices within about two seconds.
-	 * The key turns green before the command runs, so it always shows that the screens were sent to standby.
-	 */
+	/** All monitors: shared with the Sleep Screens key (see allscreens.ts). */
 	async #toggleAll(ev: KeyDownEvent<MonitorSettings>, _s: MonitorSettings): Promise<void> {
 		this.#busy.add(ALL_SCREENS);
 		try {
-			if (!allOff) {
-				allOff = true;
-				allOffAt = Date.now();
-				this.#repaintAll();
-				const r = await ps.run("fx", ["alloff"], 15_000);
-				if (r.status !== "ok") { allOff = false; await this.feedback(ev.action, r); return; }
-				allOffAt = Date.now();
-				this.#watchWake();
-				log.info(`all monitors: ${r.message}`);
-			} else {
-				await this.#wakeAll("key");
-			}
+			const r = await toggleAllScreens("All monitors");
+			if (r.status !== "ok") await this.feedback(ev.action, r);
 		} finally {
 			this.#busy.delete(ALL_SCREENS);
 			this.#repaintAll();
 		}
-	}
-
-	async #wakeAll(why: string): Promise<void> {
-		if (allWatch) { clearInterval(allWatch); allWatch = undefined; }
-		const r = await ps.run("fx", ["allon"], 15_000);
-		allOff = false;
-		log.info(`all monitors (${why}): ${r.message}`);
-		this.#repaintAll();
-	}
-
-	/** While asleep, watch for keyboard/mouse input that happened after the screens went off. */
-	#watchWake(): void {
-		if (allWatch) clearInterval(allWatch);
-		allWatch = setInterval(async () => {
-			if (!allOff || this.#busy.has(ALL_SCREENS)) return;
-			const r = await ps.run("fx", ["idle"], 5_000);
-			const idle = Number(r.message);
-			if (r.status === "ok" && Number.isFinite(idle) && idle >= 0 && idle < Date.now() - allOffAt - 1500) await this.#wakeAll("input");
-		}, 2000);
 	}
 }
 

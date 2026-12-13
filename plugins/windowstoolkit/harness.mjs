@@ -152,6 +152,15 @@ try {
 		const cmds = dry().slice(before).filter((x) => !READS(x));
 		const msgs = sent.slice(sentBefore);
 		check(`${f.id}: press does the right thing`, c.expect(cmds, msgs), JSON.stringify(cmds.slice(0, 2)));
+		if (f.id === "screensoff") {
+			// Sleep Screens shares All monitors: a second press switches the monitors back on (and stops the wake watcher).
+			const again = dry().length;
+			send({ event: "keyDown", action, context: ctx, device: "DEV1", payload: { settings, coordinates, isInMultiAction: false, state: 0 } });
+			await sleep(60);
+			send({ event: "keyUp", action, context: ctx, device: "DEV1", payload: { settings, coordinates, isInMultiAction: false, state: 0 } });
+			await sleep(350);
+			check("Sleep Screens never uses Windows display sleep and a second press switches the monitors back on", dry().slice(again).some((x) => x.command === "fx" && x.args[0] === "allon") && !dry().some((x) => x.command === "fx" && x.args[0] === "screensoff"));
+		}
 		send({ event: "willDisappear", action, context: ctx, device: "DEV1", payload: { settings, coordinates, controller: "Keypad", isInMultiAction: false, state: 0 } });
 	}
 	// A tap on a hold-to-confirm key never runs it.
@@ -646,7 +655,7 @@ function featureCases() {
 		dispset: C(cmd("url", "ms-settings:display")), nightlight: C(cmd("url", "ms-settings:nightlight")), hdr: C(chordIs("91,18,66")),
 		brightup: C(cmd("fx", "bright", "10")), brightdown: C(cmd("fx", "bright", "-10")), project: C(chordIs("91,80")), nextscreen: C(chordIs("91,16,39")),
 		snap: C(chordIs("91,37")), ontop: C(cmd("fx", "ontop")), vdesk: C(chordIs("91,17,39")), taskview: C(chordIs("91,9")), cliphist: C(chordIs("91,86")),
-		emoji: C(chordIs("91,190")), lockpc: C(cmd("fx", "lock")), screensoff: C(cmd("fx", "screensoff")),
+		emoji: C(chordIs("91,190")), lockpc: C(cmd("fx", "lock")), screensoff: C(cmd("fx", "alloff")),
 		mute: C(cmd("audio", "mute-toggle", "spk")), micmute: C(cmd("audio", "mute-toggle", "mic")),
 		ptt: C((cmds) => cmds.length >= 2 && cmds[0].command === "audio" && cmds[0].args.join() === "mute-set,mic,0" && cmds[1].args.join() === "mute-set,mic,1"),
 		miclevel: C(cmd("url", "ms-settings:sound")), output: C(cmd("audio", "cycle", "spk")), input: C(cmd("audio", "cycle", "mic")),

@@ -39,7 +39,7 @@ export const FEATURES = [
 	{ id: "cliphist", group: "display", name: "Clipboard History", glyph: "cliphist", theme: "mint", label: "Clipboard", tip: "Opens clipboard history (Win+V)." },
 	{ id: "emoji", group: "display", name: "Emoji Panel", glyph: "emoji", theme: "lemonade", label: "Emoji", tip: "Opens the emoji panel (Win+.)." },
 	{ id: "lockpc", group: "display", name: "Lock PC", glyph: "lock", theme: "crimson", tip: "Locks Windows." },
-	{ id: "screensoff", group: "display", name: "Sleep Screens", glyph: "sleepmon", theme: "night", tip: "Turns the screens off; move the mouse to wake them." },
+	{ id: "screensoff", group: "display", name: "Sleep Screens", glyph: "sleepmon", theme: "night", tip: "Switches every monitor off with its own power control (DDC/CI); the PC stays awake. Move the mouse, press a key or press again to switch them back on." },
 	// ---------------- Audio
 	{ id: "mute", group: "audio", name: "Mute", glyph: "mute", theme: "sunset", tip: "Mutes or unmutes your speakers. Shows the current state." },
 	{ id: "micmute", group: "audio", name: "Mic Mute", glyph: "micmute", theme: "crimson", label: "On Air", tip: "Mutes or unmutes your default microphone. Red On Air while live." },

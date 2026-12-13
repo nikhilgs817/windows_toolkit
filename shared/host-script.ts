@@ -985,7 +985,6 @@ public static class WinToolkitFx {
 		return !top;
 	}
 	public static void Lock() { LockWorkStation(); }
-	public static void ScreensOff() { IntPtr r; SendMessageTimeout(new IntPtr(0xFFFF), 0x0112, new IntPtr(0xF170), new IntPtr(2), 2, 1000, out r); }
 
 	[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT info);
 	[StructLayout(LayoutKind.Sequential)] public struct LASTINPUT { public uint cbSize; public uint dwTime; }
@@ -1278,7 +1277,6 @@ while ($true) {
 					'kill' { $msg = [WinToolkitFx]::KillActive() }
 					'ontop' { $msg = if ([WinToolkitFx]::ToggleTopmost()) { 'on' } else { 'off' } }
 					'lock' { [WinToolkitFx]::Lock(); $msg = 'locked' }
-					'screensoff' { [WinToolkitFx]::ScreensOff(); $msg = 'screens off' }
 					# All monitors uses the monitors' own DDC/CI power control only. Windows display power-off (SC_MONITORPOWER) is
 					# never used here: on Modern Standby PCs it puts the whole PC to sleep.
 					'alloff' { $n = [WinToolkitFx]::AllPower($false); if ($n -lt 1) { $status = 'miss'; $msg = 'None of your monitors accept DDC/CI power commands, so they cannot be switched off from here. Turn on DDC/CI in each monitor''s menu.' } else { $msg = 'all off,' + $n } }

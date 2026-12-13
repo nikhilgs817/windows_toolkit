@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_STYLE, ToolkitAction, launchApp, looksLikeUrl, log, type Appearance } from "../../../shared/base.js";
 import { PRESET_ICONS, keySvg, pomodoroKeySvg, svgDataUri } from "../../../shared/icons.js";
 import { ps, type PsResult } from "../../../shared/ps.js";
+import { toggleAllScreens } from "./allscreens.js";
 
 type Field = { key: string; label: string; type: string; def?: string | number | boolean };
 export type Feature = { id: string; group: string; name: string; glyph: string; theme: string; label?: string; tip: string; hold?: boolean; fields?: Field[] };
@@ -304,7 +305,7 @@ async function press(id: string, s: FeatureSettings, k: KeyState): Promise<PsRes
 		case "cliphist": return chord(91, 86);
 		case "emoji": return chord(91, 190);
 		case "lockpc": return ps.run("fx", ["lock"]);
-		case "screensoff": return ps.run("fx", ["screensoff"]);
+		case "screensoff": return toggleAllScreens("Sleep Screens");
 		case "mute": return ps.run("audio", ["mute-toggle", "spk"]);
 		case "micmute": return ps.run("audio", ["mute-toggle", "mic"]);
 		case "miclevel": return ps.run("url", ["ms-settings:sound"]);

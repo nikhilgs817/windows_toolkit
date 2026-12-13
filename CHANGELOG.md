@@ -1,5 +1,10 @@
 # Changes
 
+## Windows Toolkit 3.3.1.0 — 2026-12-13: Sleep Screens made safe
+
+- **Sleep Screens no longer puts the PC to sleep.** It used Windows' display power-off, which sleeps Modern Standby PCs. It now does exactly what All monitors does: each monitor's own DDC/CI power control, with the PC staying awake. Press again, move the mouse or press a key to switch the monitors back on.
+- Sleep Screens and Monitor Control › All monitors share one state, so either key switches the monitors back on and every All monitors key turns red again. The Windows display power-off call has been removed from the plugin entirely.
+
 ## Windows Toolkit 3.3.0.0 — 2026-12-13: Pomodoro tomato timer, All monitors fix
 
 - **All monitors no longer puts the PC to sleep.** 3.2.0 also asked Windows to switch the displays off, and on Modern Standby PCs that sleeps the whole PC. All monitors now uses only each monitor's own DDC/CI power control, so the PC stays awake. If no monitor accepts DDC/CI the key shows a warning and changes nothing. The key turns green before the command runs, so it always matches what was sent.
