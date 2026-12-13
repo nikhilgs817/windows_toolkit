@@ -380,17 +380,20 @@ export class MonitorControlAction extends ToolkitAction<MonitorSettings> {
 	}
 
 	/**
-	 * All monitors: off = every screen sleeps (Windows display power off, plus DDC/CI standby when "Sleep the monitor" is on).
-	 * Nothing is disconnected, so windows stay where they are. On = wake them all. Moving the mouse or typing also wakes
-	 * them; the key notices that within a couple of seconds, wakes any DDC/CI-sleeping screen and turns red again.
+	 * All monitors: off = every monitor goes into its own DDC/CI standby. The PC stays awake (Windows display power-off
+	 * is never used: on Modern Standby PCs it sleeps the whole PC) and nothing is disconnected, so windows stay put.
+	 * On = wake them all. Moving the mouse or typing also wakes them: the key notices within about two seconds.
+	 * The key turns green before the command runs, so it always shows that the screens were sent to standby.
 	 */
-	async #toggleAll(ev: KeyDownEvent<MonitorSettings>, s: MonitorSettings): Promise<void> {
+	async #toggleAll(ev: KeyDownEvent<MonitorSettings>, _s: MonitorSettings): Promise<void> {
 		this.#busy.add(ALL_SCREENS);
 		try {
 			if (!allOff) {
-				const r = await ps.run("fx", ["alloff", s.sleep === false ? "0" : "1"], 15_000);
-				if (r.status !== "ok") { await this.feedback(ev.action, r); return; }
 				allOff = true;
+				allOffAt = Date.now();
+				this.#repaintAll();
+				const r = await ps.run("fx", ["alloff"], 15_000);
+				if (r.status !== "ok") { allOff = false; await this.feedback(ev.action, r); return; }
 				allOffAt = Date.now();
 				this.#watchWake();
 				log.info(`all monitors: ${r.message}`);

@@ -987,14 +987,8 @@ public static class WinToolkitFx {
 	public static void Lock() { LockWorkStation(); }
 	public static void ScreensOff() { IntPtr r; SendMessageTimeout(new IntPtr(0xFFFF), 0x0112, new IntPtr(0xF170), new IntPtr(2), 2, 1000, out r); }
 
-	[DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
 	[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT info);
 	[StructLayout(LayoutKind.Sequential)] public struct LASTINPUT { public uint cbSize; public uint dwTime; }
-	/** Wake every screen: Windows display power on, plus a one-pixel mouse nudge so the signal resumes. */
-	public static void ScreensOn() {
-		IntPtr r; SendMessageTimeout(new IntPtr(0xFFFF), 0x0112, new IntPtr(0xF170), new IntPtr(-1), 2, 1000, out r);
-		mouse_event(1, 1, 0, 0, UIntPtr.Zero); mouse_event(1, -1, 0, 0, UIntPtr.Zero);
-	}
 	/** DDC/CI power mode (VCP 0xD6) on every monitor that supports it: 1 = on, 4 = standby. Returns how many answered. */
 	public static int AllPower(bool on) {
 		int done = 0;
@@ -1285,8 +1279,10 @@ while ($true) {
 					'ontop' { $msg = if ([WinToolkitFx]::ToggleTopmost()) { 'on' } else { 'off' } }
 					'lock' { [WinToolkitFx]::Lock(); $msg = 'locked' }
 					'screensoff' { [WinToolkitFx]::ScreensOff(); $msg = 'screens off' }
-					'alloff' { $n = if ($a[1] -ne '0') { [WinToolkitFx]::AllPower($false) } else { 0 }; [WinToolkitFx]::ScreensOff(); $msg = 'all off,' + $n }
-					'allon' { [WinToolkitFx]::ScreensOn(); $n = [WinToolkitFx]::AllPower($true); $msg = 'all on,' + $n }
+					# All monitors uses the monitors' own DDC/CI power control only. Windows display power-off (SC_MONITORPOWER) is
+					# never used here: on Modern Standby PCs it puts the whole PC to sleep.
+					'alloff' { $n = [WinToolkitFx]::AllPower($false); if ($n -lt 1) { $status = 'miss'; $msg = 'None of your monitors accept DDC/CI power commands, so they cannot be switched off from here. Turn on DDC/CI in each monitor''s menu.' } else { $msg = 'all off,' + $n } }
+					'allon' { $n = [WinToolkitFx]::AllPower($true); $msg = 'all on,' + $n }
 					'idle' { $msg = [string][WinToolkitFx]::IdleMs() }
 					'stats' { $msg = [WinToolkitFx]::Stats() }
 					'topapp' { $msg = [WinToolkitFx]::TopApp() }

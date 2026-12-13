@@ -519,7 +519,7 @@ try {
 	m = dry().length;
 	press(MC, "ctx-all-monitors", allS); await sleep(250); release(MC, "ctx-all-monitors", allS);
 	c = since(m).filter((x) => x.command === "fx" && x.args[0] === "alloff");
-	check("All monitors off sleeps every screen (DDC/CI too) and disconnects nothing", c.length === 1 && c[0].args[1] === "1" && toggles(since(m)).length === 0, JSON.stringify(since(m)));
+	check("All monitors off uses the monitors' DDC/CI standby only: no Windows display sleep, nothing disconnected", c.length === 1 && toggles(since(m)).length === 0 && !since(m).some((x) => x.command === "fx" && x.args[0] === "screensoff"), JSON.stringify(since(m)));
 	check("every All monitors key turns green TURN ON together", ["ctx-all-monitors", "ctx-all-monitors-2"].every((ctx) => monitorImg(ctx).includes("TURN ON") && monitorImg(ctx).includes("#34D66F")));
 	check("single-monitor keys keep their own state while all screens sleep", monitorImg("ctx-monitorcontrol").includes("MONITOR 3") && monitorImg("ctx-monitorcontrol").includes("TURN OFF"));
 	await sleep(2300);
@@ -527,11 +527,28 @@ try {
 	m = dry().length;
 	press(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false }); await sleep(250); release(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false });
 	check("pressing any All monitors key again wakes every screen and turns both keys red", since(m).filter((x) => x.command === "fx" && x.args[0] === "allon").length === 1 && ["ctx-all-monitors", "ctx-all-monitors-2"].every((ctx) => monitorImg(ctx).includes("TURN OFF")));
-	m = dry().length;
-	press(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false }); await sleep(250); release(MC, "ctx-all-monitors-2", { screenKey: "all", sleep: false });
-	c = since(m).find((x) => x.command === "fx" && x.args[0] === "alloff");
-	check("Sleep the monitor off → All monitors skips DDC/CI standby", c && c[`args`][1] === "0");
-	press(MC, "ctx-all-monitors", allS); await sleep(250); release(MC, "ctx-all-monitors", allS);
+	// ---- Pomodoro: 1–4 taps choose 15/30/45/60 minutes, the countdown starts when tapping stops, hold cancels ----
+	const PO = "com.windowstoolkit.core.pomodoro";
+	const pomo = (settings = {}) => send({ event: "willAppear", action: PO, context: "ctx-pomodoro", device: "DEV1", payload: { settings, coordinates: { column: 0, row: 0 }, controller: "Keypad", isInMultiAction: false, state: 0 } });
+	const pomoImg = () => decodeSvg(lastImg("ctx-pomodoro").payload.image);
+	const taps = async (n, settings = {}) => { for (let i = 0; i < n; i++) { press(PO, "ctx-pomodoro", settings); await sleep(40); release(PO, "ctx-pomodoro", settings); await sleep(120); } };
+	pomo(); await sleep(700);
+	check("Pomodoro shows the tomato timer, ready with one tap's 15:00", pomoImg().includes("15:00") && pomoImg().includes("TAP 1-4") && pomoImg().includes("#EE3A22"));
+	await taps(2);
+	check("two taps show 30:00 straight away while still choosing", pomoImg().includes("30:00") && pomoImg().includes("#E0473A"));
+	await sleep(900);
+	check("countdown starts when the taps stop and shows the real time left", /(29:5\d|30:00)/.test(pomoImg()) && pomoImg().includes("MIN LEFT"));
+	await taps(4); await sleep(900);
+	check("four taps restart it at 60 minutes", /(59:5\d|60:00)/.test(pomoImg()) && pomoImg().includes("MIN LEFT"));
+	await taps(6); await sleep(900);
+	check("more than four taps stay at 60 minutes", /(59:5\d|60:00)/.test(pomoImg()));
+	press(PO, "ctx-pomodoro", {}); await sleep(800); release(PO, "ctx-pomodoro", {}); await sleep(250);
+	check("holding the key cancels the timer back to ready", pomoImg().includes("TAP 1-4") && pomoImg().includes("15:00"));
+	pomo({ step: 10 }); await sleep(300);
+	await taps(3, { step: 10 }); await sleep(900);
+	check("Minutes per tap changes the steps (3 × 10 = 30)", /(29:5\d|30:00)/.test(pomoImg()));
+	press(PO, "ctx-pomodoro", { step: 10 }); await sleep(800); release(PO, "ctx-pomodoro", { step: 10 }); await sleep(200);
+
 	send({ event: "propertyInspectorDidAppear", action: MC, context: "ctx-monitorcontrol", device: "DEV1" });
 	await sleep(100);
 	send({ event: "sendToPlugin", action: MC, context: "ctx-monitorcontrol", payload: { event: "getScreens" } });

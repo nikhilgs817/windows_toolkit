@@ -1,5 +1,10 @@
 # Changes
 
+## Windows Toolkit 3.3.0.0 — 2026-12-13: Pomodoro tomato timer, All monitors fix
+
+- **All monitors no longer puts the PC to sleep.** 3.2.0 also asked Windows to switch the displays off, and on Modern Standby PCs that sleeps the whole PC. All monitors now uses only each monitor's own DDC/CI power control, so the PC stays awake. If no monitor accepts DDC/CI the key shows a warning and changes nothing. The key turns green before the command runs, so it always matches what was sent.
+- **New Pomodoro key**: a full-colour tomato kitchen timer. Tap 1–4 times for 15, 30, 45 or 60 minutes (Minutes per tap is adjustable). The centre shows the chosen time at once and the countdown starts when you stop tapping. Hold to cancel. The 60-minute dial's arc shows the minutes left, a seconds spark circles while it runs, and at zero it chimes, shows DONE and bounces. Optional alarm sound. The earlier work/break cycle settings are replaced.
+
 ## Windows Toolkit 3.2.0.0 — 2026-12-13: All monitors off
 
 - **Monitor Control › All monitors**: a new choice at the top of the Monitor list. One press puts every screen to sleep (Windows display power off, plus DDC/CI standby when **Sleep the monitor** is on); press again to wake them all. Nothing is disconnected, so windows stay where they are.

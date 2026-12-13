@@ -32,15 +32,26 @@ Pick one from Stream Deck's profile list, or press its key on page 2 of **Window
 
 ![Trading profile](docs/images/profile-trading-1.png)
 
+## New in 3.3: Pomodoro tomato timer
+
+![Pomodoro key: choose 15–60 minutes with taps, then a live countdown on a tomato kitchen timer](docs/images/pomodoro-key.gif)
+
+| What | Details |
+|---|---|
+| **Tap to choose** | Tap once for **15 min**, twice for **30**, three times for **45**, four times for **60**. The centre shows the time straight away and the countdown starts as soon as you stop tapping. Tapping again while it runs sets a new time. |
+| **Hold to cancel** | Hold the key for about half a second to stop the timer. |
+| **Live dial** | A tomato kitchen timer with a 60-minute dial: the orange-to-red arc shows the minutes left and the centre shows the exact time left. Leaves sway, a seconds spark circles the dial and the arc tip pulses while it runs. At zero it chimes, shows DONE and the tomato bounces. |
+| **Settings** | **Minutes per tap** (default 15) and an optional **Alarm sound**. |
+
 ## New in 3.2: All monitors off
 
 ![All Monitors key: red TURN OFF while the screens are on, green TURN ON while they sleep](docs/images/all-monitors-key.gif)
 
 | What | Details |
 |---|---|
-| **All monitors** | Monitor Control has a new choice at the top of its **Monitor** list: **All monitors**. One press puts every screen to sleep at once; press again to wake them all. |
+| **All monitors** | Monitor Control has a new choice at the top of its **Monitor** list: **All monitors**. One press switches every monitor off with its own power control (DDC/CI); press again to switch them back on. The PC stays awake (from 3.3; 3.2.0 could put Modern Standby PCs to sleep). |
 | **Nothing moves** | Unlike switching off a single monitor, nothing is disconnected, so your windows and icons stay exactly where they were. |
-| **Wakes the way you expect** | Pressing the key again, moving the mouse or pressing a key wakes every screen. Monitors put into DDC/CI standby are woken too, and the key turns red again within a couple of seconds. |
+| **Wakes the way you expect** | Pressing the key again, moving the mouse or pressing a key switches every monitor back on, and the key turns red again within a couple of seconds. |
 | **Animated key** | Three screens with a power symbol. While they're on (red **TURN OFF**), a lights-out wave runs across them and a scan line sweeps the middle screen. While they sleep (green **TURN ON**), the standby lights blink in turn and a wake ring pulses out of the power symbol. |
 | **Show Desktop fixed** | Show Desktop works again on current Windows 11 builds (it now uses Windows' own Win+D). |
 
@@ -66,7 +77,7 @@ Pick one from Stream Deck's profile list, or press its key on page 2 of **Window
 | **Audio** | Mute (shows state), Mic Mute (red On Air while live), Push to Talk, live Mic Level, Switch Output, Switch Input, App Volume (one app), Volume Mixer, Soundboard, Previous / Play-Pause / Next |
 | **System Monitor** (live, every second) | CPU, Memory, GPU, Disk Activity, Disk Free, Download, Upload, Ping, Wi-Fi Signal, Battery, Uptime, Top App, Processes, Task Manager, Resource Monitor. Rings turn amber above 60% and red above 85% |
 | **Power & Control** | Sleep, Restart, Shut Down, Sign Out, Hibernate, Force Close, Restart Service and Empty Recycle Bin need a **1-second hold**: a red ring fills, and a tap only warns. Also Power Plan (shows the plan), Close App, Wi-Fi / Bluetooth / Airplane on-off (shows state), Do Not Disturb (opens its toggle) |
-| **Productivity & Developer** | Timer, Stopwatch, Pomodoro (tap start/pause, hold reset), Clock, World Clock, Run Command (✓/✕ by exit code), Terminal Here, Text Snippet, Keyboard Shortcut (Win combos too), Workspace (open several items), Port Check (localhost server up/down), Site Health (any web address: status code and response time), New GUID, Timestamp, Clipboard Tools (JSON, Base64, URL, trim), Text Case |
+| **Productivity & Developer** | Timer, Stopwatch, Pomodoro (tap 1–4× for 15/30/45/60 min, hold to cancel), Clock, World Clock, Run Command (✓/✕ by exit code), Terminal Here, Text Snippet, Keyboard Shortcut (Win combos too), Workspace (open several items), Port Check (localhost server up/down), Site Health (any web address: status code and response time), New GUID, Timestamp, Clipboard Tools (JSON, Base64, URL, trim), Text Case |
 | **Gaming & Trading** | Game Bar, Game Mode (shows state), Clip Last 30s, Record (timer while recording), Game Screenshot, Performance overlay, Market Clock (Pre-market / Open / After-hours countdown; editable hours and time zone), Market Bell, Journal Note, Move to Screen 1–4 |
 
 Select a key in Stream Deck to change its settings. Every key keeps the Toolkit design: five looks, 40+ colour themes or your own colours, your own label, icon or picture, and its own animation on a 12-second loop.
@@ -75,7 +86,7 @@ Not possible with Windows' own features, so left out: live FPS, stock prices, an
 
 ## Install
 
-1. Download **WindowsToolkit-Installer-3.2.0.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
+1. Download **WindowsToolkit-Installer-3.3.0.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
 2. Right-click the ZIP → **Extract All**, then open its **WindowsToolkit-Installer** folder.
 3. Double-click **Install-WindowsToolkit.cmd** and wait for the success message. Stream Deck restarts automatically.
 
@@ -99,7 +110,7 @@ The bundled editable **Apps** and **Websites** profiles each start with Back and
 - **Screenshot**: tap to select an area, double-tap for the active window, or hold for all screens. Configure the hold time, file saving and clipboard behavior in settings. Area capture uses Windows Snipping Tool.
 - **Show Desktop**: show the desktop; press again to restore your windows.
 - **Volume Up** and **Volume Down**: adjust volume, with optional hold to repeat.
-- **Monitor Control**: choose one physical monitor per key, or **All monitors**. A connected screen shows red **TURN OFF**; a disconnected screen shows green **TURN ON**. The main display can be disconnected while another screen remains active. The last active screen stays on. **All monitors** puts every screen to sleep without disconnecting anything; press again, move the mouse or press a key to wake them. Untick **Sleep the monitor** to skip DDC/CI standby and use Windows display sleep only.
+- **Monitor Control**: choose one physical monitor per key, or **All monitors**. A connected screen shows red **TURN OFF**; a disconnected screen shows green **TURN ON**. The main display can be disconnected while another screen remains active. The last active screen stays on. **All monitors** switches every monitor off with its own DDC/CI power control while the PC stays awake; press again, move the mouse or press a key to switch them back on. Monitors need DDC/CI turned on in their own menu.
 - **Rotate Display**: choose one physical monitor per key, then press to switch it between landscape and portrait. Set Portrait to 90° or flipped (270°). Only that screen changes; if Windows does not confirm the rotation, the key warns and nothing changes.
 - **Copy** and **Paste**: send Ctrl+C and Ctrl+V to the active window.
 
@@ -158,7 +169,7 @@ Existing native Stream Deck shortcuts can use exported animated GIF artwork. The
 - A warning triangle usually means a destination is missing or a required setting is empty. Select the key and check its settings.
 - If autofill cannot recognize a form, enter the credentials in the app. The password can still be stored and viewed from the key settings.
 - If Monitor Control shows SELECT, choose a monitor (or All monitors). NOT FOUND means the selected physical screen is unavailable; the key never falls back to a different screen.
-- **All monitors woke up straight away:** something sent input (a wireless mouse, a game controller, an app that keeps the PC awake). Press the key again once it is quiet. If one monitor stays dark after waking, press the key again or use its power button; some monitors ignore DDC/CI wake.
+- **All monitors does nothing / shows a warning:** your monitors don't accept DDC/CI power commands. Turn on **DDC/CI** in each monitor's on-screen menu. If a monitor stays dark after switching back on, press the key again or use the monitor's power button.
 - Some monitors disappear from Windows during deep sleep. Disable that monitor option, disable **Sleep the monitor** on the key, or use the monitor's power button to wake it.
 - **Keys don't move:** Windows **Animation effects** is off (Settings › Accessibility › Visual effects), or the key's **Animation** is Still. Turn either back on, or untick **Keep keys still when Windows animations are off**.
 - **One key keeps its old look after "Use this look on all keys":** colours, icons, labels, pictures and real app/site/folder icons are kept on purpose. Select the key and choose **Reset look**.
@@ -197,7 +208,7 @@ npm run build:installer
 npm run test:installer
 ```
 
-The build writes `plugins/windowstoolkit/com.windowstoolkit.core.sdPlugin/`; packaging writes `dist/com.windowstoolkit.core.streamDeckPlugin`. `build:installer` bundles that package, its checksum manifest, the PowerShell installer, CMD launcher and instructions into `dist/WindowsToolkit-Installer-3.2.0.0.zip`. Run `pack` before building the installer. The installer test suite exercises isolated first-install, update, repeat-install, path-validation and rollback cases; it does not operate your real Stream Deck. Generated plugin folders, installers and dependencies are excluded from Git. Publish the installer ZIP, plugin package and `dist/installer-manifest.json` together as release assets.
+The build writes `plugins/windowstoolkit/com.windowstoolkit.core.sdPlugin/`; packaging writes `dist/com.windowstoolkit.core.streamDeckPlugin`. `build:installer` bundles that package, its checksum manifest, the PowerShell installer, CMD launcher and instructions into `dist/WindowsToolkit-Installer-3.3.0.0.zip`. Run `pack` before building the installer. The installer test suite exercises isolated first-install, update, repeat-install, path-validation and rollback cases; it does not operate your real Stream Deck. Generated plugin folders, installers and dependencies are excluded from Git. Publish the installer ZIP, plugin package and `dist/installer-manifest.json` together as release assets.
 
 The browser inspector checks use installed Edge on Windows; elsewhere install Playwright Chromium first. Native helper checks require Windows and use synthetic credentials without opening application login screens.
 

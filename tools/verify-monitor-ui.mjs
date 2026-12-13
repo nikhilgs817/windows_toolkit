@@ -75,7 +75,7 @@ try {
 	await page.locator("#screenPick").selectOption("all");
 	await page.waitForFunction(() => window.savedSettings.at(-1)?.screenKey === "all");
 	assert.equal(await page.evaluate(() => window.savedSettings.at(-1).screenName), "All monitors");
-	assert.match(await page.locator("#screenStatus").textContent(), /every screen off at once/);
+	assert.match(await page.locator("#screenStatus").textContent(), /every monitor off at once/);
 	await page.waitForFunction(() => document.querySelector("#preview")?.textContent.includes("ALL MONITORS") && document.querySelector("#preview")?.textContent.includes("TURN OFF"));
 	await page.screenshot({ path: join(output, "monitor-control-all-monitors.png") });
 	console.log("PASS  Monitor Control offers All monitors, saves it and previews the three-screen TURN OFF key");

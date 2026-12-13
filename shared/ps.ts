@@ -228,7 +228,7 @@ function dryRun(command: string, args: string[]): PsResult {
 				case "ontop": return { status: "ok", message: "on" };
 				case "fgname": return { status: "ok", message: "Code" };
 				case "idle": return { status: "ok", message: process.env.WINTOOLKIT_DRY_IDLE_MS ?? "600000" };
-				case "alloff": return { status: "ok", message: "all off,3" };
+				case "alloff": return process.env.WINTOOLKIT_DRY_NO_DDC ? { status: "miss", message: "None of your monitors accept DDC/CI power commands" } : { status: "ok", message: "all off,3" };
 				case "allon": return { status: "ok", message: "all on,3" };
 			}
 			return { status: "ok", message: args[0] ?? "" };

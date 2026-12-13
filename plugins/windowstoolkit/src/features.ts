@@ -6,7 +6,7 @@ import type { JsonObject } from "@elgato/utils";
 import { cpus, freemem, totalmem, uptime } from "node:os";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_STYLE, ToolkitAction, launchApp, looksLikeUrl, log, type Appearance } from "../../../shared/base.js";
-import { PRESET_ICONS, keySvg, svgDataUri } from "../../../shared/icons.js";
+import { PRESET_ICONS, keySvg, pomodoroKeySvg, svgDataUri } from "../../../shared/icons.js";
 import { ps, type PsResult } from "../../../shared/ps.js";
 
 type Field = { key: string; label: string; type: string; def?: string | number | boolean };
@@ -20,6 +20,8 @@ export const PROFILE_NAMES = ["Core", "Developer", "Podcast", "Gaming", "Trading
 const ok = (message = ""): PsResult => ({ status: "ok", message });
 const miss = (message: string): PsResult => ({ status: "miss", message });
 const HOLD_MS = 1000, LONG_PRESS_MS = 600;
+/** Pomodoro: taps closer together than this count as one choice (1 tap = 15 min … 4 taps = 60 min). */
+const TAP_GAP_MS = 450;
 
 /* ---------------- keyboard ---------------- */
 const VK: Record<string, number> = {
@@ -115,7 +117,7 @@ async function checkHealth(raw: string): Promise<Data> {
 }
 
 /* ---------------- per-key runtime state ---------------- */
-type KeyState = { data: Data; timer?: NodeJS.Timeout; downAt?: number; holdTimer?: NodeJS.Timeout; holdTick?: NodeJS.Timeout; held?: boolean; run?: Record<string, unknown> };
+type KeyState = { data: Data; timer?: NodeJS.Timeout; downAt?: number; holdTimer?: NodeJS.Timeout; holdTick?: NodeJS.Timeout; held?: boolean; run?: Record<string, unknown>; taps?: number; tapTimer?: NodeJS.Timeout };
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 const num = (v: unknown, def: number, min: number, max: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
 
@@ -165,6 +167,7 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 			override imageNow(s: FeatureSettings, id?: string): { image: string; pending?: undefined } {
 				const motion = this.motion(s);
 				if (typeof s.iconImage === "string" && s.iconImage.startsWith("data:image/")) return super.imageNow(s, id) as { image: string };
+				if (def.id === "pomodoro") return { image: svgDataUri(pomodoroKeySvg({ data: this.#keys.get(this.#paintingFor)?.data ?? pomodoroIdle(s), motion })) };
 				const look = this.look(s);
 				const style = look.style === "real" ? DEFAULT_STYLE : look.style;
 				return { image: svgDataUri(keySvg({ ...look, style, motion, press: this.pressPhase(id ?? this.#paintingFor), data: this.#keys.get(this.#paintingFor)?.data ?? {} })) };
@@ -188,6 +191,7 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 			override onWillDisappear(ev: WillDisappearEvent<FeatureSettings>): void {
 				const k = this.#keys.get(ev.action.id);
 				if (k) { clearInterval(k.timer); clearTimeout(k.holdTimer); clearInterval(k.holdTick); }
+				if (k?.tapTimer && def.id === "pomodoro") { clearTimeout(k.tapTimer); k.tapTimer = undefined; startPomodoro(s0(ev), k); }
 				// Timers and stopwatches keep their state while you switch pages.
 				if (k && !["timer", "stopwatch", "pomodoro", "record", "bell"].includes(def.id)) this.#keys.delete(ev.action.id);
 				super.onWillDisappear(ev);
@@ -209,7 +213,11 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 				}
 				if (["timer", "stopwatch", "pomodoro"].includes(def.id)) {
 					clearTimeout(k.holdTimer);
-					k.holdTimer = setTimeout(async () => { k.held = true; resetClock(def.id, k, s); await this.#repaint(ev.action); await ev.action.showOk(); }, LONG_PRESS_MS);
+					k.holdTimer = setTimeout(async () => {
+						k.held = true;
+						if (def.id === "pomodoro") { clearTimeout(k.tapTimer); k.tapTimer = undefined; k.taps = 0; if (k.run) log.info("pomodoro: cancelled"); }
+						resetClock(def.id, k, s); await this.#repaint(ev.action); await ev.action.showOk();
+					}, LONG_PRESS_MS);
 				}
 			}
 			override async onKeyUp(ev: KeyUpEvent<FeatureSettings>): Promise<void> {
@@ -221,6 +229,18 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 					return;
 				}
 				if (k.held) return; // long press already handled (reset)
+				if (def.id === "pomodoro") {
+					// 1 tap = 15 min, 2 = 30, 3 = 45, 4 = 60 (Minutes per tap × taps). The centre shows the choice at once;
+					// the countdown starts when the taps stop.
+					const step = num(s.step, 15, 1, 60);
+					k.taps = Math.min(4, (k.taps ?? 0) + 1);
+					k.run = undefined;
+					k.data = { state: "pick", taps: k.taps, total: k.taps * step, text: pmmss(k.taps * step * 60000), frac: 0 };
+					await this.#repaint(ev.action);
+					clearTimeout(k.tapTimer);
+					k.tapTimer = setTimeout(async () => { k.tapTimer = undefined; startPomodoro(s, k); await this.#repaint(ev.action); }, TAP_GAP_MS);
+					return;
+				}
 				currentDevice = ev.action.device.id;
 				try {
 					const r = await press(def.id, s, k);
@@ -239,8 +259,24 @@ const SILENT = new Set(["nextpage", "page", "mute", "micmute", "ontop", "timer",
 
 function resetClock(id: string, k: KeyState, s: FeatureSettings): void {
 	k.run = undefined;
-	k.data = id === "timer" ? { text: mmss(num(s.minutes, 5, 1, 600) * 60000), frac: 0 } : id === "pomodoro" ? { text: String(num(s.work, 25, 1, 120)), frac: 0 } : { text: "00:00" };
+	k.data = id === "timer" ? { text: mmss(num(s.minutes, 5, 1, 600) * 60000), frac: 0 } : id === "pomodoro" ? pomodoroIdle(s) : { text: "00:00" };
 }
+/** Pomodoro time as minutes:seconds, so a full hour reads 60:00. */
+const pmmss = (ms: number) => { const t = Math.max(0, Math.round(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+/** Pomodoro at rest: shows what one tap sets. */
+function pomodoroIdle(s: FeatureSettings): Data {
+	const step = num(s.step, 15, 1, 60);
+	return { state: "idle", total: step, text: pmmss(step * 60000), frac: 0 };
+}
+/** Start the countdown for the taps counted so far. */
+function startPomodoro(s: FeatureSettings, k: KeyState): void {
+	const minutes = Math.max(1, Math.min(4, k.taps ?? 1)) * num(s.step, 15, 1, 60);
+	k.taps = 0;
+	k.run = { since: Date.now(), total: minutes * 60000, running: true };
+	k.data = clockData("pomodoro", s, k);
+	log.info(`pomodoro: ${minutes} min started`);
+}
+const s0 = (ev: { payload: { settings: FeatureSettings } }): FeatureSettings => ev.payload.settings;
 
 /* ---------------- what a press does ---------------- */
 const tick = async (r: PsResult) => r;
@@ -461,17 +497,22 @@ function clockData(id: string, s: FeatureSettings, k: KeyState): Data {
 		if (r.running && left <= 0 && !r.done) { r.done = true; r.running = false; r.elapsed = total; void ps.run("sound", [String(s.file || "chime"), "90"]); }
 		return { text: mmss(Math.max(0, left)), frac: Math.min(1, elapsed / total) };
 	}
-	// Pomodoro: work → break, 4th break is long.
-	const work = num(s.work, 25, 1, 120) * 60000, rest = num(s.rest, 5, 1, 60) * 60000, long = num(s.long, 15, 1, 90) * 60000;
-	const round = Number(r.round ?? 0), phase = String(r.phase ?? "work");
-	const length = phase === "work" ? work : round % 4 === 3 ? long : rest;
-	if (r.running && elapsed >= length) {
-		void ps.run("sound", ["chime", "90"]);
-		r.phase = phase === "work" ? "break" : "work"; if (phase !== "work") r.round = round + 1;
-		r.elapsed = 0; r.since = Date.now(); k.run = r;
-		return { text: mmss(r.phase === "work" ? work : (round % 4 === 3 ? long : rest)), frac: 0, rest: r.phase !== "work" };
+	// Pomodoro: one countdown of the tapped length; while taps are still being counted the choice stays on screen.
+	if ((k.taps ?? 0) > 0) return {};
+	const total = Number(r.total ?? 0);
+	if (!total) return pomodoroIdle(s);
+	if (r.done) {
+		if (Date.now() - Number(r.doneAt) > 8000) { k.run = undefined; return pomodoroIdle(s); }
+		return { state: "done", total: total / 60000, text: "00:00", left: 0, frac: 1 };
 	}
-	return { text: elapsed === 0 && !r.running ? String(Math.round(work / 60000)) : mmss(length - elapsed), frac: elapsed / length, rest: phase !== "work" };
+	const left = total - (Date.now() - Number(r.since));
+	if (left <= 0) {
+		r.done = true; r.running = false; r.doneAt = Date.now();
+		void ps.run("sound", [String(s.file || "chime"), "90"]);
+		log.info("pomodoro: done");
+		return { state: "done", total: total / 60000, text: "00:00", left: 0, frac: 1 };
+	}
+	return { state: "run", total: total / 60000, left, text: pmmss(left), frac: 1 - left / total };
 }
 
 /* ---------------- persona profiles ---------------- */
