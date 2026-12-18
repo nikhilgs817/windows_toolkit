@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_STYLE, ToolkitAction, launchApp, looksLikeUrl, log, type Appearance } from "../../../shared/base.js";
 import { PRESET_ICONS, keySvg, pomodoroKeySvg, svgDataUri } from "../../../shared/icons.js";
 import { ps, type PsResult } from "../../../shared/ps.js";
+import { beepFile } from "../../../shared/beep.js";
 import { toggleAllScreens } from "./allscreens.js";
 
 type Field = { key: string; label: string; type: string; def?: string | number | boolean };
@@ -118,7 +119,7 @@ async function checkHealth(raw: string): Promise<Data> {
 }
 
 /* ---------------- per-key runtime state ---------------- */
-type KeyState = { data: Data; timer?: NodeJS.Timeout; downAt?: number; holdTimer?: NodeJS.Timeout; holdTick?: NodeJS.Timeout; held?: boolean; run?: Record<string, unknown>; taps?: number; tapTimer?: NodeJS.Timeout };
+type KeyState = { data: Data; timer?: NodeJS.Timeout; downAt?: number; holdTimer?: NodeJS.Timeout; holdTick?: NodeJS.Timeout; held?: boolean; run?: Record<string, unknown>; taps?: number; tapTimer?: NodeJS.Timeout; alarm?: NodeJS.Timeout };
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 const num = (v: unknown, def: number, min: number, max: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
 
@@ -235,7 +236,7 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 					// the countdown starts when the taps stop.
 					const step = num(s.step, 15, 1, 60);
 					k.taps = Math.min(4, (k.taps ?? 0) + 1);
-					k.run = undefined;
+					stopPomodoro(k);
 					k.data = { state: "pick", taps: k.taps, total: k.taps * step, text: pmmss(k.taps * step * 60000), frac: 0 };
 					await this.#repaint(ev.action);
 					clearTimeout(k.tapTimer);
@@ -259,7 +260,7 @@ export function makeFeatureActions(): (new () => ToolkitAction<FeatureSettings>)
 const SILENT = new Set(["nextpage", "page", "mute", "micmute", "ontop", "timer", "stopwatch", "pomodoro", "record", "bell", "wifiradio", "bluetooth", "airplane", "gamemode", "powerplan", "output", "input", "appvol", "textcase", "persona", "runcmd"]);
 
 function resetClock(id: string, k: KeyState, s: FeatureSettings): void {
-	k.run = undefined;
+	if (id === "pomodoro") stopPomodoro(k); else k.run = undefined;
 	k.data = id === "timer" ? { text: mmss(num(s.minutes, 5, 1, 600) * 60000), frac: 0 } : id === "pomodoro" ? pomodoroIdle(s) : { text: "00:00" };
 }
 /** Pomodoro time as minutes:seconds, so a full hour reads 60:00. */
@@ -269,13 +270,41 @@ function pomodoroIdle(s: FeatureSettings): Data {
 	const step = num(s.step, 15, 1, 60);
 	return { state: "idle", total: step, text: pmmss(step * 60000), frac: 0 };
 }
+/** Tests only (dry run): a shorter "minute" so the end of a countdown can be checked quickly. */
+const minuteMs = (s: FeatureSettings) => (process.env.WINTOOLKIT_DRYRUN === "1" && Number(s.testMinuteMs) > 0 ? Number(s.testMinuteMs) : 60000);
 /** Start the countdown for the taps counted so far. */
 function startPomodoro(s: FeatureSettings, k: KeyState): void {
 	const minutes = Math.max(1, Math.min(4, k.taps ?? 1)) * num(s.step, 15, 1, 60);
+	stopPomodoro(k);
 	k.taps = 0;
-	k.run = { since: Date.now(), total: minutes * 60000, running: true };
+	const total = minutes * minuteMs(s);
+	k.run = { since: Date.now(), total, running: true };
+	// The alarm has its own timer, so it still sounds when the key is on another page or profile.
+	k.alarm = setTimeout(() => { k.alarm = undefined; pomodoroDone(s, k); }, total);
 	k.data = clockData("pomodoro", s, k);
 	log.info(`pomodoro: ${minutes} min started`);
+}
+/** Cancel a running or finished countdown (and its alarm). */
+function stopPomodoro(k: KeyState): void {
+	clearTimeout(k.alarm); k.alarm = undefined;
+	k.run = undefined;
+}
+/** Mark the countdown finished and sound the alarm, once. */
+function pomodoroDone(s: FeatureSettings, k: KeyState): void {
+	const r = k.run;
+	if (!r || r.done) return;
+	clearTimeout(k.alarm); k.alarm = undefined;
+	r.done = true; r.running = false; r.doneAt = Date.now();
+	void pomodoroAlarm(s);
+	log.info("pomodoro: done");
+}
+/** Sound when time is up: a built-in beep by default, the Windows chime, the user's own file, or nothing. */
+async function pomodoroAlarm(s: FeatureSettings): Promise<PsResult> {
+	const sound = str(s.sound) || "beep";
+	if (sound === "off") return ok("silent");
+	if (str(s.file)) return ps.run("sound", [str(s.file), "90"]);
+	if (sound === "chime") return ps.run("sound", ["chime", "90"]);
+	try { return await ps.run("wav", [beepFile()]); } catch { return ps.run("sound", ["chime", "90"]); }
 }
 const s0 = (ev: { payload: { settings: FeatureSettings } }): FeatureSettings => ev.payload.settings;
 
@@ -508,9 +537,7 @@ function clockData(id: string, s: FeatureSettings, k: KeyState): Data {
 	}
 	const left = total - (Date.now() - Number(r.since));
 	if (left <= 0) {
-		r.done = true; r.running = false; r.doneAt = Date.now();
-		void ps.run("sound", [String(s.file || "chime"), "90"]);
-		log.info("pomodoro: done");
+		pomodoroDone(s, k);
 		return { state: "done", total: total / 60000, text: "00:00", left: 0, frac: 1 };
 	}
 	return { state: "run", total: total / 60000, left, text: pmmss(left), frac: 1 - left / total };
