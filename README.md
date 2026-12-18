@@ -40,8 +40,9 @@ Pick one from Stream Deck's profile list, or press its key on page 2 of **Window
 |---|---|
 | **Tap to choose** | Tap once for **15 min**, twice for **30**, three times for **45**, four times for **60**. The centre shows the time straight away and the countdown starts as soon as you stop tapping. Tapping again while it runs sets a new time. |
 | **Hold to cancel** | Hold the key for about half a second to stop the timer. |
-| **Live dial** | A tomato kitchen timer with a 60-minute dial: the orange-to-red arc shows the minutes left and the centre shows the exact time left. Leaves sway, a seconds spark circles the dial and the arc tip pulses while it runs. At zero it chimes, shows DONE and the tomato bounces. |
-| **Settings** | **Minutes per tap** (default 15) and an optional **Alarm sound**. |
+| **Live dial** | A tomato kitchen timer with a 60-minute dial: the orange-to-red arc shows the minutes left and the centre shows the exact time left. Leaves sway, a seconds spark circles the dial and the arc tip pulses while it runs. At zero it beeps three times, shows DONE and the tomato bounces. The beep sounds even if the key is on another page. |
+| **Settings** | **Minutes per tap** (default 15), **Sound when done** (Beep, Windows chime or Off) and an optional **Alarm sound** file to play instead. |
+| **Pomodoro beep (3.3.2)** | The Pomodoro key now plays its own beep when time is up, even when the Windows sound scheme is silent or the key is on another page. |
 | **Sleep Screens made safe (3.3.1)** | Sleep Screens now switches the monitors off with their own power control, like All monitors, so the PC stays awake. The two keys share one state. |
 
 ## New in 3.2: All monitors off
@@ -87,7 +88,7 @@ Not possible with Windows' own features, so left out: live FPS, stock prices, an
 
 ## Install
 
-1. Download **WindowsToolkit-Installer-3.3.1.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
+1. Download **WindowsToolkit-Installer-3.3.2.0.zip** from [the latest release](https://github.com/nikhilgs817/windows_toolkit/releases/latest).
 2. Right-click the ZIP → **Extract All**, then open its **WindowsToolkit-Installer** folder.
 3. Double-click **Install-WindowsToolkit.cmd** and wait for the success message. Stream Deck restarts automatically.
 

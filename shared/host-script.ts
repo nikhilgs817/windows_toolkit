@@ -1405,6 +1405,13 @@ while ($true) {
 				[void]$script:players.Add($pl); while ($script:players.Count -gt 6) { $script:players[0].Close(); $script:players.RemoveAt(0) }
 				$msg = 'playing'
 			}
+			'wav' {
+				# Built-in alarm beep: Windows' wave player (no sound scheme, no media dispatcher needed), played without waiting.
+				$f = [string]$a[0]
+				if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { $status = 'miss'; $msg = 'Beep file not found'; break }
+				$script:wavPlayer = New-Object System.Media.SoundPlayer $f; $script:wavPlayer.Load(); $script:wavPlayer.Play()
+				$msg = 'beep'
+			}
 			'journal' {
 				$f = X ([string]$a[0]); $dir = Split-Path -Parent $f
 				if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }

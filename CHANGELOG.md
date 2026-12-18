@@ -1,5 +1,11 @@
 # Changes
 
+## Windows Toolkit 3.3.2.0 — 2026-12-18: Pomodoro beep
+
+- **The Pomodoro key beeps when time is up.** It plays three short built-in beeps through Windows' wave player, so it is heard even when the Windows sound scheme is set to No Sounds (the old Windows chime could be silent).
+- **It beeps even when the key is off screen.** Before, the end of the countdown was only noticed while the key was on the current page, so switching pages or profiles meant no sound. The alarm now has its own timer.
+- New **Sound when done** setting: Beep (default), Windows chime or Off. An **Alarm sound** file, if chosen, still plays instead.
+
 ## Windows Toolkit 3.3.1.0 — 2026-12-13: Sleep Screens made safe
 
 - **Sleep Screens no longer puts the PC to sleep.** It used Windows' display power-off, which sleeps Modern Standby PCs. It now does exactly what All monitors does: each monitor's own DDC/CI power control, with the PC staying awake. Press again, move the mouse or press a key to switch the monitors back on.

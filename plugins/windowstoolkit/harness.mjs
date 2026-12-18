@@ -557,6 +557,27 @@ try {
 	await taps(3, { step: 10 }); await sleep(900);
 	check("Minutes per tap changes the steps (3 × 10 = 30)", /(29:5\d|30:00)/.test(pomoImg()));
 	press(PO, "ctx-pomodoro", { step: 10 }); await sleep(800); release(PO, "ctx-pomodoro", { step: 10 }); await sleep(200);
+	// ---- Pomodoro alarm: a built-in beep at zero, even when the key is off screen; chime, own file or off as options ----
+	const pomoHide = (settings) => send({ event: "willDisappear", action: PO, context: "ctx-pomodoro", device: "DEV1", payload: { settings, coordinates: { column: 0, row: 0 }, controller: "Keypad", isInMultiAction: false, state: 0 } });
+	const alarms = (n) => since(n).filter((x) => x.command === "wav" || x.command === "sound");
+	const fast = { step: 1, testMinuteMs: 300 };
+	let pm = dry().length;
+	pomo(fast); await sleep(200); await taps(1, fast); pomoHide(fast); await sleep(900);
+	check("Pomodoro beeps when time is up, even while the key is on another page", alarms(pm).length === 1 && alarms(pm)[0].command === "wav" && /windows-toolkit-beep-v1\.wav$/.test(alarms(pm)[0].args[0]));
+	pomo(fast); await sleep(700);
+	check("coming back shows DONE without beeping a second time", pomoImg().includes("DONE") && alarms(pm).length === 1);
+	pm = dry().length;
+	const slow = { step: 1, testMinuteMs: 1500 };
+	await taps(1, slow); await sleep(600); press(PO, "ctx-pomodoro", slow); await sleep(700); release(PO, "ctx-pomodoro", slow); await sleep(1500);
+	check("cancelling with a hold before the end makes no sound", alarms(pm).length === 0 && pomoImg().includes("TAP 1-4"));
+	for (const [label, extra, want] of [["Sound when done: Off stays silent", { sound: "off" }, null], ["Sound when done: Windows chime plays the chime", { sound: "chime" }, ["sound", "chime"]], ["an Alarm sound file plays instead of the beep", { file: "C:\\Sounds\\gong.wav" }, ["sound", "C:\\Sounds\\gong.wav"]]]) {
+		const st = { ...fast, ...extra };
+		pm = dry().length;
+		await taps(1, st); await sleep(1000);
+		const got = alarms(pm);
+		check(label, want ? got.length === 1 && got[0].command === want[0] && got[0].args[0] === want[1] : got.length === 0);
+	}
+	pomoHide(fast); await sleep(100);
 
 	send({ event: "propertyInspectorDidAppear", action: MC, context: "ctx-monitorcontrol", device: "DEV1" });
 	await sleep(100);
